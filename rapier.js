@@ -272,11 +272,41 @@ AFRAME.registerComponent('grabbable', {
     }, 5000);
   },
 
-  applyVelocity: function (dt) {
-    const velocity = this.prevPos.sub(this.el.object3D.position).divideScalar(-dt * 2).applyQuaternion(this.prevQuat.invert());
-    this.body.rigidBody.applyImpulse({ x: velocity.x, y: velocity.y, z: velocity.z}, true);
-  }
-});
+  
+applyVelocity: function () {
+    // Convertir milisegundos a segundos
+    const seconds = Math.max(
+        (this.prevDelta || 16) / 1000,
+        0.008
+    );
+
+    // Calcular la velocidad del movimiento
+    const velocity = this.el.object3D.position.clone()
+        .sub(this.prevPos)
+        .divideScalar(seconds)
+        .multiplyScalar(1.35);
+
+    // Agregar una pequeña ayuda hacia adelante
+    const forward = new THREE.Vector3(0, 0, -1)
+        .applyQuaternion(this.prevQuat)
+        .normalize();
+
+    velocity.addScaledVector(forward, 1.2);
+
+    // Ayuda para que el aro no caiga inmediatamente
+    velocity.y += 1.1;
+
+    // Limitar la velocidad máxima
+    velocity.clampLength(0, 7);
+
+    // Aplicar velocidad al aro
+    this.body.rigidBody.setLinvel({
+        x: velocity.x,
+        y: velocity.y,
+        z: velocity.z
+    }, true);
+}
+
 
 AFRAME.registerComponent('score-increaser', {
   schema: {
